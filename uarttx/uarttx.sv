@@ -1,98 +1,47 @@
 module uarttx #(
-  parameter integer CLK_CYCLE = (27000000 / 115200) // baudrate of 115200
+  parameter integer BITRATE = 27000000/115200
 ) (
     input wire clk,
     input wire reset,
+    input wire start, // indicates "ready to send"
+    input reg[7:0] data,
     output wire uart_tx_pin,
-    output wire tx_pin
+    output reg transfer_complete
 );
 
-  localparam[2:0] PRE_IDLE = 0,
-             IDLE = 1,
-             START = 2,
-             DATA = 3,
-             SEND = 4,
-             WAIT = 5,
-             END = 6;
+  reg [11:0] tick = 0;
+  reg [8:0] shift_register;
+  reg done;
+  reg run = 0;
+  wire endbit;
+  wire endtick;
 
-  reg [7:0] tick = 0;
+  assign uart_tx_pin = shift_register[0];
 
-  reg[1:0] uart_tx_reg;
-  reg[7:0] uart_tx_data;
+  reg[4:0] bitcount = 0;
 
-  assign uart_tx_pin = uart_tx_reg;
-  assign tx_pin = uart_tx_reg;
+  assign endbit = bitcount == 8;
+  assign endtick = tick == BITRATE;
 
-  reg[2:0] state = WAIT;
-  reg[2:0] next_state = PRE_IDLE;
-
-  //reverse order string
-  reg[1:8*15] str = "hello world\r\n";
-
-  // least significant bit order
-  reg[7:0] data_to_send;
-
-  integer char_count = 1;
-  integer base = 0;
-
-  initial begin
-    uart_tx_reg <= 1;
-  end
-
-  // set a ready state, so we can send at baudrate
   always @(posedge clk) begin
 
-    // reset everything
-    if (!reset) begin
-      // set idle
-      uart_tx_reg <= 1;
-      state <= PRE_IDLE;
-      next_state <= IDLE;
-      char_count <= 1;
-      tick <= 0;
-      data_to_send <= str[char_count+:8];
-      base <= 0;
-    end
+    run <= (~reset | endtick & endbit) ? 0 :
+      start ? 1 :
+      run;
 
-    if (tick < (CLK_CYCLE-1)) begin
-        tick <= tick +1;
-    end else begin
-        tick <= 0;
-        if (state == WAIT) begin
-          state <= DATA;
-        end else if (state == IDLE) begin
-          state <= DATA;
-        end else if (state == PRE_IDLE) begin
-          uart_tx_reg <= 1;
-          state <= WAIT;
-          next_state <= START;
-        end
-    end
+    transfer_complete = ~run;
 
+    tick <= (run & ~endtick) ? tick +1 : 0; 
 
-    if (state != WAIT) begin
-      if (next_state == START) begin
-        state <= WAIT;
-        next_state <= SEND;
-        uart_tx_reg <= 0;
-        char_count <= char_count +8;
-      end else if (next_state == SEND) begin
-        state <= WAIT;
-        next_state <= SEND;
+    bitcount <= (endtick & ~endbit) ? bitcount + 1 :
+      (endtick & endbit) ? 0 :
+      bitcount;
 
-        if (base == 8) begin
-          // send end of char
-          uart_tx_reg <= 1;
-          base <= 0;
-          data_to_send <= str[char_count+: 8];
-          state <= WAIT;
-          next_state <= START;
-        end else begin
-          uart_tx_reg <= data_to_send[base];
-          base <= base +1;
-        end
-      end
-    end
+    shift_register <= (~reset) ? 1 :
+      start  ? {data, 1'b0} :
+      endtick ? {1'b1, shift_register[8:1]} :
+      shift_register;
+
   end
 
 endmodule

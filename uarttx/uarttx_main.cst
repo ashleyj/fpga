@@ -1,0 +1,11 @@
+IO_LOC "clk" 52;
+IO_PORT "clk" PULL_MODE=UP;
+
+IO_LOC "reset" 4;
+IO_PORT "reset" PULL_MODE=DOWN;
+
+IO_LOC "tx_pin" 32;
+IO_PORT "tx_pin" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+
+IO_LOC "uart_tx_pin" 17;
+IO_PORT "uart_tx_pin" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
