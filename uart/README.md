@@ -1,4 +1,4 @@
-Fully implementation of UART with local echo
+Full implementation of UART with local echo
 
 
 
