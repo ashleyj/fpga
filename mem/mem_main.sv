@@ -8,23 +8,23 @@ module mem_main #(parameter integer TICK = 27000000 *2)
   );
 
   reg[31:0] tick;
-  assign write_tick = tick == TICK / 2;
+  assign write_tick = tick == (TICK / 2);
   assign read_tick = tick == TICK;
 
-  reg [`DATA_WIDTH -1 : 0] data_out;
-  reg [`DATA_WIDTH -1 : 0] data_in;
+  reg [5: 0] buffer;
   reg  write;
-  assign led = ~data_out;
+  assign led = ~write ? ~data : led;
   reg [`ADDRESS_WIDTH -1 :0] address;
 
   mem mem (
     .clk(clk),
     .write(write),
     .address(address),
-    .data_in(data_in),
-    .data_out(data_out)
+    .data(data)
   );
 
+  reg [`DATA_WIDTH -1 : 0] data;
+  assign data = write ? buffer : 'hz;
 
   always @(posedge clk) begin
 
@@ -40,10 +40,13 @@ module mem_main #(parameter integer TICK = 27000000 *2)
       write_tick ? address + 1 :
       address;
 
-    data_in <= 
-      ~reset ? 4'b0000 :
-      write_tick ? data_out + 1 :
-      data_in;
+      if (~reset) begin
+        buffer <=  0;
+      end
+
+      if (write_tick) begin
+        buffer <= buffer +1;
+      end
 
   end
 

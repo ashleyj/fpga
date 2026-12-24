@@ -3,25 +3,24 @@ module mem(
   input wire clk,
   input wire write, // hold high for write
   input wire [`ADDRESS_WIDTH -1 :0] address,
-  input wire [`DATA_WIDTH -1 : 0] data_in, // only for write
-  output reg [`DATA_WIDTH -1 : 0] data_out // will not populate for write
+  inout wire [`DATA_WIDTH -1 : 0] data
 );
 
   reg[`DATA_WIDTH -1: 0] mem[0: `DEPTH -1];
+  reg[`DATA_WIDTH -1: 0] buffer;
 
   initial mem[0] <= 255;
+  assign data = ~write ? buffer : 'hz;
 
   always @(posedge clk) begin
-
-    data_out <=
-      ~write ? mem[address] :
-      data_out;
-
+    if (~write) begin
+      buffer <= mem[address];
+    end
   end
 
   always @(posedge clk) begin
     if (write) begin
-      mem[address] <= data_in;
+      mem[address] <= data;
     end
   end
 
