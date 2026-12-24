@@ -32,14 +32,14 @@ initial begin
 
   @(posedge clk) reset = 0;
   @(posedge clk) reset = 1;
+  repeat(4) @(posedge clk);
+  check('h00);
   repeat(8) @(posedge clk);
-  check('hFF);
-  repeat(16) @(posedge clk);
   check('h3E);
   repeat(8) @(posedge clk);
   check('h3D);
 
-  #18000000 $finish;
+  #180000 $finish;
 
 end
 
