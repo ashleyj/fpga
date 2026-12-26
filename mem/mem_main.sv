@@ -12,9 +12,9 @@ module mem_main #(parameter integer TICK = 27000000 *2)
   assign read_tick = tick == TICK;
 
   reg [5: 0] buffer;
-  reg  write;
-  assign led = ~write ? ~data : led;
+  reg  write = 1;
   reg [`ADDRESS_WIDTH -1 :0] address;
+  wire [`DATA_WIDTH -1 : 0] data;
 
   mem mem (
     .clk(clk),
@@ -23,8 +23,8 @@ module mem_main #(parameter integer TICK = 27000000 *2)
     .data(data)
   );
 
-  reg [`DATA_WIDTH -1 : 0] data;
-  assign data = write ? buffer : 'hz;
+  assign data = ~write ? buffer : 'hz;
+  assign led = ~write ? ~data : led;
 
   always @(posedge clk) begin
 
