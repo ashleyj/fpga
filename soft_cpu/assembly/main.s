@@ -26,5 +26,12 @@ addi a0 , x0 , 0x6F
 	
 sb a0 , ( a1) # 'o'
 
+addi a0 , x0 , 0x0D
+	
+sb a0 , ( a1) # '\r'
+
+addi a0 , x0 , 0x0A
+	
+sb a0 , ( a1) # '\n'
 loop:	
 j loop
