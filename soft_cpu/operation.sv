@@ -1,4 +1,4 @@
-`include "registers.svh"
+`include "opcodes.svh"
 
 module operation (
   input wire clk,
