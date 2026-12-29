@@ -21,5 +21,5 @@ riscv64-linux-gnu-objcopy -O binary main main_stripped
 if [ $? -eq 0 ]
 then
   riscv64-linux-gnu-objdump -d main
-  od -v -t x1 -w1 -A n main_stripped > main_hex.txt
+  od -v -t x1 -A n main_stripped > main_hex.txt
 fi
