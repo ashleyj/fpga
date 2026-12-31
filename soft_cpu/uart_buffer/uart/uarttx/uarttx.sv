@@ -7,7 +7,7 @@ module uarttx #(
     input wire start, // indicates "ready to send"
     input wire[7:0] data,
     output wire uart_tx_pin,
-    output wire ready
+    output reg ready
 );
 
   reg [11:0] tick = 0;
@@ -23,7 +23,6 @@ module uarttx #(
 
   assign endbit = bitcount == 9;
   assign endtick = tick == BITRATE;
-  assign ready = ~run;
 
   always @(posedge clk) begin
 
@@ -31,6 +30,7 @@ module uarttx #(
       start ? 1 :
       run;
 
+    ready <= ~run;
     tick <= start ? 0 :
       ~reset ? 0 :
     (run & ~endtick) ? tick +1 : 0; 

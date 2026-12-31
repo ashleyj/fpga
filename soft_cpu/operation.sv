@@ -5,7 +5,7 @@ module operation (
   input wire clk,
   input wire reset,
   output reg uart_tx_pin,
-  input reg [31:0] instruction,
+  input wire [31:0] instruction,
   output reg [7:0] outdata
   );
 
@@ -28,6 +28,7 @@ module operation (
 
  always @(posedge clk) begin
    address <= 0;
+   value <= 0;
 
    case (instruction[6:0])
      `addi: begin

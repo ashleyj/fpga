@@ -23,6 +23,9 @@ module cpu_tb();
     $dumpvars(0, cpu.operation.register[5]);
     $dumpvars(0, cpu.operation.register[10]);
     $dumpvars(0, cpu.operation.register[11]);
+    for (i= 0; i< 16; i= i+ 1) begin
+      $dumpvars(0, cpu.operation.memory_router.uart_buffer.fifo.mem[i]);
+    end
   end
 
   initial begin

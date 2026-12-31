@@ -16,7 +16,7 @@ wire[7:0] data;
 
 
 assign enable_uart = address ==  UART_MEM_ADDRESS;
-assign data = enable_uart ? {value} : 0;
+assign data = address ==  UART_MEM_ADDRESS ? {value} : 0;
 
 uart_buffer uart_buffer (
   .clk(clk),
