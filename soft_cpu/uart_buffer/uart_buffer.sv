@@ -1,26 +1,23 @@
+`default_nettype none
 module uart_buffer #(
     parameter integer BITRATE = 27_000_000/115_200
   ) (
     input wire clk,
     input wire reset,
-    output wire uart_tx_pin,
+    output reg uart_tx_pin,
     input [7:0] data,
-    input wire enable
+    input wire enable_uart
   );
-
 
   wire ready;
   reg [7:0] uart_data = 8'b1111_1111;
   wire [7:0] fifo_out;
   reg start = 0;
-  reg[1:8*2] shift_register;
   reg[7:0] fifo_in;
   reg write_enable = 0;
   reg read_enable = 0;
   reg fifo_data_available;
   wire queue_full;
-
-  assign tx_pin = uart_tx_pin;
 
   uarttx #(
     .BITRATE(BITRATE)
@@ -47,11 +44,9 @@ module uart_buffer #(
  
   reg data_to_send = 0;
 
-
   always @(posedge clk) begin
 
-    start <= (~reset) ? 1 :
-      0;
+    start <= (~reset) ? 1 : 0;
 
     data_to_send <= 0;
     read_enable <=  0;
@@ -67,8 +62,8 @@ module uart_buffer #(
       start <= 1;
     end
 
-    write_enable <= ~reset ? 0 : enable; 
-    fifo_in <= data;
+    write_enable <= ~reset ? 0 : enable_uart; 
+    fifo_in <= write_enable ? data: fifo_in;
 
   end
   

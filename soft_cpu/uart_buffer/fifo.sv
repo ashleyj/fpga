@@ -1,3 +1,4 @@
+`default_nettype none
 `define DATA_WIDTH 8 
 `define DATA_DEPTH 16 
 
@@ -21,8 +22,9 @@ module fifo
   reg [`DATA_WIDTH -1:0] mem [0: `DATA_DEPTH -1];
   reg [ADDRESS_WIDTH : 0] read_pointer;
   reg [ADDRESS_WIDTH : 0] write_pointer;
-
   reg [`DATA_WIDTH -1:0] buffer;
+  wire empty;
+
 
   assign queue_full = read_pointer != write_pointer &&  (read_pointer[ADDRESS_WIDTH-1: 0] == write_pointer[ADDRESS_WIDTH-1:0]);
   assign data_available = ~read_enable && (read_pointer != write_pointer);

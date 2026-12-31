@@ -1,60 +1,65 @@
+`default_nettype none
 `include "opcodes.svh"
 
 module cpu (
     input wire clk,
     input wire reset,
-    output wire uart_tx_pin,
+    output reg uart_tx_pin,
     output wire tx_pin
   );
 
-   reg[0:11] instruction_pointer = 0;
-   reg[7:0] op_code = 1'b0;
-   reg[31:0] instruction;
+  wire[31:0] instruction;
 
-   assign tx_pin = uart_tx_pin;
+  assign tx_pin = uart_tx_pin;
 
   operation operation(
     .clk(clk),
     .reset(reset),
     .uart_tx_pin(uart_tx_pin),
-    .op_code(op_code),
     .instruction(instruction)
   );
 
- localparam mem_size = 72;
- reg [7:0] mem [0:mem_size];
+ localparam mem_size = 63;
+ reg [7:0] loader [0:63];
+ reg [31:0] firmware[0:15];
+
+ reg[19:0] offset;
+
+ reg[0:8] i;
+ reg[0:11] firmware_index = 0;
 
  initial begin
    $display("Loading....");
-   $readmemh("assembly/main_hex.txt", mem);
+   $readmemh("assembly/main_hex.txt", loader);
  end
 
 
- reg running = 1;
+ reg[0:7] instruction_pointer = 0;
+ reg loaded = 0;
+ assign instruction = ~reset ? 0 : firmware[instruction_pointer];
+
  always @(posedge clk) begin
 
+   loaded <= reset & firmware_index >= 16;
    instruction_pointer <= ~reset ? 0 : instruction_pointer;
-   running <= instruction_pointer <= mem_size;
-   if (running) begin
-     case(mem[instruction_pointer])
-       `addi: begin
-             op_code <= `addi;
-             instruction <= {mem[instruction_pointer + 3], mem[instruction_pointer + 2], mem[instruction_pointer + 1], `addi};
-           end
-       `liu: begin
-             op_code <= `liu;
-             instruction <= {mem[instruction_pointer + 3], mem[instruction_pointer + 2], mem[instruction_pointer + 1], `liu};
-           end
 
-        `sb: begin
-             op_code <= `sb;
-             instruction <= {mem[instruction_pointer + 3], mem[instruction_pointer + 2], mem[instruction_pointer + 1], `sb};
-          end
-        default: op_code <= 'h0;
-     endcase
+   if (~loaded) begin
+     for(i = 0; i< mem_size; i = i+4) begin
+       firmware[firmware_index] = {loader[i+3], loader[i+2], loader[i+1], loader[i]};
+       firmware_index = firmware_index +1;
+     end
+   end
 
-     instruction_pointer <= instruction_pointer + 4; // increment to next 32bit instruction
-  end
+   if (loaded) begin
+
+     instruction_pointer <=  instruction_pointer + 1;
+
+       case(instruction[6:0])
+          `jal: begin
+                  instruction_pointer <=  (-{instruction[31], instruction[19:12], instruction[20], instruction[30:21]}) >> 4;
+                  offset <=  (-{instruction[31], instruction[19:12], instruction[20], instruction[30:21]}) >> 4;
+                end
+       endcase
+   end
  end
-
 endmodule

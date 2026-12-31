@@ -14,11 +14,12 @@ module cpu_tb();
     $dumpvars(0, cpu_tb);
     $dumpvars(0, cpu_tb.cpu.operation);
     $dumpvars(0, cpu_tb.cpu.operation.memory_router);
-    for (i= 0; i< 32; i= i+ 1) begin
-      $dumpvars(0, cpu.mem[i]);
+    for (i= 0; i< 16; i= i+ 1) begin
+      $dumpvars(0, cpu.firmware[i]);
     end
     $dumpvars(0, cpu.operation.memory_router.mem[256]);
     $dumpvars(0, cpu.operation.register[0]);
+    $dumpvars(0, cpu.operation.register[1]);
     $dumpvars(0, cpu.operation.register[5]);
     $dumpvars(0, cpu.operation.register[10]);
     $dumpvars(0, cpu.operation.register[11]);

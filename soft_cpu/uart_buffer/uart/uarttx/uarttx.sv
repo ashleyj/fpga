@@ -1,3 +1,4 @@
+`default_nettype none
 module uarttx #(
   parameter integer BITRATE = 27_000_000/115_200
 ) (
