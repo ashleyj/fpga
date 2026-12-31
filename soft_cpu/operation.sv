@@ -27,6 +27,7 @@ module operation (
  assign op_code = instruction[6:0];
 
  always @(posedge clk) begin
+   address <= 0;
 
    case (instruction[6:0])
      `addi: begin

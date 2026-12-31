@@ -4,9 +4,9 @@ module uart_buffer #(
   ) (
     input wire clk,
     input wire reset,
-    output reg uart_tx_pin,
-    input [7:0] data,
-    input wire enable_uart
+    input wire[7:0] data,
+    input wire enable_uart,
+    output reg uart_tx_pin
   );
 
   wire ready;
@@ -14,7 +14,7 @@ module uart_buffer #(
   wire [7:0] fifo_out;
   reg start = 0;
   reg[7:0] fifo_in;
-  reg write_enable = 0;
+  wire write_enable;
   reg read_enable = 0;
   reg fifo_data_available;
   wire queue_full;
@@ -43,6 +43,7 @@ module uart_buffer #(
 
  
   reg data_to_send = 0;
+  assign write_enable = ~reset ? 0 : enable_uart; 
 
   always @(posedge clk) begin
 
@@ -62,7 +63,6 @@ module uart_buffer #(
       start <= 1;
     end
 
-    write_enable <= ~reset ? 0 : enable_uart; 
     fifo_in <= write_enable ? data: fifo_in;
 
   end

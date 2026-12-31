@@ -10,10 +10,13 @@ module memory_router(
 );
 
 reg[7:0] mem[0:20_000];
-reg enable_uart;
+wire enable_uart;
 localparam UART_MEM_ADDRESS=16'h100;
-reg[7:0] data;
+wire[7:0] data;
 
+
+assign enable_uart = address ==  UART_MEM_ADDRESS;
+assign data = enable_uart ? {value} : 0;
 
 uart_buffer uart_buffer (
   .clk(clk),
@@ -24,11 +27,8 @@ uart_buffer uart_buffer (
 );
 
 always @(posedge clk) begin
-  enable_uart <= 0;
 
   if (address == UART_MEM_ADDRESS) begin
-    data <= {value};
-    enable_uart <= 1;
   end else begin
     mem[address] <= value;
   end

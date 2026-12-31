@@ -48,9 +48,10 @@ module cpu (
        firmware[firmware_index] = {loader[i+3], loader[i+2], loader[i+1], loader[i]};
        firmware_index = firmware_index +1;
      end
+       firmware[firmware_index + 1] = `nop;
    end
 
-   if (loaded) begin
+   if (loaded & instruction_pointer < 16) begin
 
      instruction_pointer <=  instruction_pointer + 1;
 
