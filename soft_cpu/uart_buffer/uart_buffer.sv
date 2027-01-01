@@ -10,13 +10,13 @@ module uart_buffer #(
   );
 
   wire ready;
-  reg [7:0] uart_data = 8'b1111_1111;
+  reg [7:0] uart_data;
   reg [7:0] fifo_out;
   reg start = 0;
   reg[7:0] fifo_in;
   reg write_enable;
   reg read_enable = 0;
-  reg fifo_data_available;
+  wire fifo_data_available;
   wire queue_full;
 
   uarttx #(
@@ -41,35 +41,28 @@ module uart_buffer #(
     .data_available(fifo_data_available)
   );
 
- 
-  reg data_to_send = 0;
 
   always @(posedge clk) begin
 
-    //start <= (~reset) ? 1 : 0;
     start <= 0;
-
-    data_to_send <= 0;
     read_enable <= 0;
-    write_enable <= 0;
 
-    if (fifo_data_available && ready) begin
-      data_to_send <= 1;
+    if (fifo_data_available & ready & ~start) begin
+      read_enable <= 1;
     end
 
-
-    if (data_to_send & ~read_enable & ready) begin
-      read_enable <=  1;
+    if (read_enable & ready) begin
       uart_data <= {fifo_out};
       start <= 1;
     end
+  end
 
+  always @(posedge clk) begin
+    write_enable <= 0;
     if (enable_uart) begin
-      fifo_in <= data;
+      fifo_in <= {data};
       write_enable <= 1;
     end
-
-
   end
   
 endmodule

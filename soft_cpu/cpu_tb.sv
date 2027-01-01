@@ -14,8 +14,8 @@ module cpu_tb();
     $dumpvars(0, cpu_tb);
     $dumpvars(0, cpu_tb.cpu.operation);
     $dumpvars(0, cpu_tb.cpu.operation.memory_router);
-    for (i= 0; i< 16; i= i+ 1) begin
-      $dumpvars(0, cpu.firmware[i]);
+    for (i= 0; i< 59; i= i+ 1) begin
+      $dumpvars(0, cpu.loader[i]);
     end
     $dumpvars(0, cpu.operation.memory_router.mem[256]);
     $dumpvars(0, cpu.operation.register[0]);
@@ -41,7 +41,15 @@ module cpu_tb();
 
     @(posedge clk) reset = 1;
 
-    repeat(400) @(posedge clk);
+    repeat(4000) @(posedge clk);
+    @(posedge clk) reset = 0;
+    @(posedge clk) reset = 1;
+
+    repeat(40) @(posedge clk);
+    @(posedge clk) reset = 0;
+    @(posedge clk) reset = 1;
+    @(posedge clk) reset = 0;
+    @(posedge clk) reset = 1;
 
     #1800000 $finish;
   end

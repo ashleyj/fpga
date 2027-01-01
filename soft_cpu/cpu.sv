@@ -5,27 +5,27 @@ module cpu (
     input wire clk,
     input wire reset,
     output reg uart_tx_pin,
-    output wire tx_pin
+    output wire tx_pin,
+    output wire reset_pin
   );
 
-  wire[31:0] instruction;
+  reg[31:0] instruction;
 
   assign tx_pin = uart_tx_pin;
+  reg reset_signal;
+  assign reset_pin = reset_signal;
+  reg[0:11] debounce_tick = 0;
 
   operation operation(
     .clk(clk),
-    .reset(reset),
+    .reset(reset_signal),
     .uart_tx_pin(uart_tx_pin),
     .instruction(instruction)
   );
 
  localparam mem_size = 63;
- reg [7:0] loader [0:63];
- reg [31:0] firmware[0:15];
+ reg [7:0] loader [0:mem_size];
 
- reg[19:0] offset;
-
- reg[0:8] i;
  reg[0:11] firmware_index = 0;
 
  initial begin
@@ -33,34 +33,39 @@ module cpu (
    $readmemh("assembly/main_hex.txt", loader);
  end
 
-
- reg[0:7] instruction_pointer = 0;
- reg loaded = 0;
- assign instruction = ~reset ? 0 : firmware[instruction_pointer];
+ reg[0:8] instruction_pointer = 0;
 
  always @(posedge clk) begin
 
-   loaded <= reset & firmware_index >= 16;
-   instruction_pointer <= ~reset ? 0 : instruction_pointer;
 
-   if (~loaded) begin
-     for(i = 0; i< mem_size; i = i+4) begin
-       firmware[firmware_index] = {loader[i+3], loader[i+2], loader[i+1], loader[i]};
-       firmware_index = firmware_index +1;
-     end
-       firmware[firmware_index + 1] = `nop;
+   instruction_pointer <= ~reset_signal ? 0 : 
+    instruction_pointer >= mem_size ? instruction_pointer :
+    instruction_pointer + 4;
+
+   instruction <= ~reset_signal ? 0  :
+     instruction_pointer >= mem_size ? `nop : 
+      {
+       loader[instruction_pointer +3],
+       loader[instruction_pointer +2],
+       loader[instruction_pointer +1],
+       loader[instruction_pointer]
+     };
+
+
+   if (~reset) begin
+     debounce_tick <=  debounce_tick == 0 ? 1000 : debounce_tick;
+   end else begin
+     debounce_tick <=  debounce_tick > 0 ? debounce_tick - 1 : debounce_tick;
    end
 
-   if (loaded & instruction_pointer < 16) begin
+   reset_signal <= 
+     ~reset & debounce_tick == 0 ? reset  :
+     1;
 
-     instruction_pointer <=  instruction_pointer + 1;
-
-       case(instruction[6:0])
-          `jal: begin
-                  instruction_pointer <=  (-{instruction[31], instruction[19:12], instruction[20], instruction[30:21]}) >> 4;
-                  offset <=  (-{instruction[31], instruction[19:12], instruction[20], instruction[30:21]}) >> 4;
-                end
-       endcase
-   end
+   case(instruction[6:0])
+      `jal: begin
+              instruction_pointer <=  (-{instruction[31], instruction[19:12], instruction[20], instruction[30:21]});
+            end
+   endcase
  end
 endmodule

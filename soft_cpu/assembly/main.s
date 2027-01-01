@@ -39,3 +39,4 @@ loop:
     
   sb a0 , ( a1) # '\n'
 
+  j loop

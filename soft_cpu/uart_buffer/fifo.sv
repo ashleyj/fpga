@@ -20,14 +20,15 @@ module fifo
 
   localparam ADDRESS_WIDTH = $clog2(`DATA_DEPTH);
   reg [`DATA_WIDTH -1:0] mem [0: `DATA_DEPTH -1];
-  reg [ADDRESS_WIDTH : 0] read_pointer;
-  reg [ADDRESS_WIDTH : 0] write_pointer;
+  reg [ADDRESS_WIDTH -1 : 0] read_pointer;
+  reg [ADDRESS_WIDTH -1 : 0] write_pointer;
   wire empty;
 
 
   assign queue_full = read_pointer != write_pointer &&  (read_pointer[ADDRESS_WIDTH-1: 0] == write_pointer[ADDRESS_WIDTH-1:0]);
   assign data_available = ~read_enable && (read_pointer != write_pointer);
   assign empty = read_pointer == write_pointer;
+
   assign data_out = mem[read_pointer];
 
   always @(posedge clk) begin
