@@ -1,60 +1,71 @@
+`default_nettype none
 `include "opcodes.svh"
 
 module cpu (
     input wire clk,
     input wire reset,
-    output wire uart_tx_pin,
-    output wire tx_pin
+    output reg uart_tx_pin,
+    output wire tx_pin,
+    output wire reset_pin
   );
 
-   reg[0:11] instruction_pointer = 0;
-   reg[7:0] op_code = 1'b0;
-   reg[31:0] instruction;
+  reg[31:0] instruction;
 
-   assign tx_pin = uart_tx_pin;
+  assign tx_pin = uart_tx_pin;
+  reg reset_signal;
+  assign reset_pin = reset_signal;
+  reg[0:11] debounce_tick = 0;
 
   operation operation(
     .clk(clk),
-    .reset(reset),
+    .reset(reset_signal),
     .uart_tx_pin(uart_tx_pin),
-    .op_code(op_code),
     .instruction(instruction)
   );
 
- localparam mem_size = 72;
- reg [7:0] mem [0:mem_size];
+ localparam mem_size = 63;
+ reg [7:0] loader [0:mem_size];
+
+ reg[0:11] firmware_index = 0;
 
  initial begin
    $display("Loading....");
-   $readmemh("assembly/main_hex.txt", mem);
+   $readmemh("assembly/main_hex.txt", loader);
  end
 
+ reg[0:8] instruction_pointer = 0;
 
- reg running = 1;
  always @(posedge clk) begin
 
-   instruction_pointer <= ~reset ? 0 : instruction_pointer;
-   running <= instruction_pointer <= mem_size;
-   if (running) begin
-     case(mem[instruction_pointer])
-       `addi: begin
-             op_code <= `addi;
-             instruction <= {mem[instruction_pointer + 3], mem[instruction_pointer + 2], mem[instruction_pointer + 1], `addi};
-           end
-       `liu: begin
-             op_code <= `liu;
-             instruction <= {mem[instruction_pointer + 3], mem[instruction_pointer + 2], mem[instruction_pointer + 1], `liu};
-           end
 
-        `sb: begin
-             op_code <= `sb;
-             instruction <= {mem[instruction_pointer + 3], mem[instruction_pointer + 2], mem[instruction_pointer + 1], `sb};
-          end
-        default: op_code <= 'h0;
-     endcase
+   instruction_pointer <= ~reset_signal ? 0 : 
+    instruction_pointer >= mem_size ? instruction_pointer :
+    instruction_pointer + 4;
 
-     instruction_pointer <= instruction_pointer + 4; // increment to next 32bit instruction
-  end
+   instruction <= ~reset_signal ? 0  :
+     instruction_pointer >= mem_size ? `nop : 
+      {
+       loader[instruction_pointer +3],
+       loader[instruction_pointer +2],
+       loader[instruction_pointer +1],
+       loader[instruction_pointer]
+     };
+
+
+   if (~reset) begin
+     debounce_tick <=  debounce_tick == 0 ? 1000 : debounce_tick;
+   end else begin
+     debounce_tick <=  debounce_tick > 0 ? debounce_tick - 1 : debounce_tick;
+   end
+
+   reset_signal <= 
+     ~reset & debounce_tick == 0 ? reset  :
+     1;
+
+   case(instruction[6:0])
+      `jal: begin
+              instruction_pointer <=  (-{instruction[31], instruction[19:12], instruction[20], instruction[30:21]});
+            end
+   endcase
  end
-
 endmodule

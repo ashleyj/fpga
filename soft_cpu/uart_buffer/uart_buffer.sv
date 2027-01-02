@@ -1,26 +1,23 @@
+`default_nettype none
 module uart_buffer #(
     parameter integer BITRATE = 27_000_000/115_200
   ) (
     input wire clk,
     input wire reset,
-    output wire uart_tx_pin,
-    input [7:0] data,
-    input wire enable
+    input wire[7:0] data,
+    input wire enable_uart,
+    output reg uart_tx_pin
   );
 
-
   wire ready;
-  reg [7:0] uart_data = 8'b1111_1111;
-  wire [7:0] fifo_out;
+  reg [7:0] uart_data;
+  reg [7:0] fifo_out;
   reg start = 0;
-  reg[1:8*2] shift_register;
   reg[7:0] fifo_in;
-  reg write_enable = 0;
+  reg write_enable;
   reg read_enable = 0;
-  reg fifo_data_available;
+  wire fifo_data_available;
   wire queue_full;
-
-  assign tx_pin = uart_tx_pin;
 
   uarttx #(
     .BITRATE(BITRATE)
@@ -44,32 +41,28 @@ module uart_buffer #(
     .data_available(fifo_data_available)
   );
 
- 
-  reg data_to_send = 0;
-
 
   always @(posedge clk) begin
 
-    start <= (~reset) ? 1 :
-      0;
+    start <= 0;
+    read_enable <= 0;
 
-    data_to_send <= 0;
-    read_enable <=  0;
-
-    if (fifo_data_available && ready) begin
-      data_to_send <= 1;
+    if (fifo_data_available & ready & ~start) begin
+      read_enable <= 1;
     end
 
-
-    if (data_to_send & ~read_enable & ready) begin
-      read_enable <=  1;
+    if (read_enable & ready) begin
       uart_data <= {fifo_out};
       start <= 1;
     end
+  end
 
-    write_enable <= ~reset ? 0 : enable; 
-    fifo_in <= data;
-
+  always @(posedge clk) begin
+    write_enable <= 0;
+    if (enable_uart) begin
+      fifo_in <= {data};
+      write_enable <= 1;
+    end
   end
   
 endmodule
